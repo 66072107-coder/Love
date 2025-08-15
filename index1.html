@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ผู้ช่วยขายเฟอร์นิเจอร์ไม้สัก — TeakAssist</title>
+  <meta name="description" content="เว็บแอปผู้ช่วยขายเฟอร์นิเจอร์ไม้สัก ค้นหา ใส่ตะกร้า ขอใบเสนอราคา และส่งคำสั่งซื้อผ่าน LINE" />
+  <style>
+    :root{
+      --bg:#f7f6f3; --card:#fff; --accent:#8b5a34; --muted:#6b6b6b; --radius:12px; --shadow:0 8px 20px rgba(0,0,0,.08);
+      --chip:#efe4d6;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui, -apple-system, 'TH Sarabun New', Prompt, Arial; background:var(--bg); color:#222}
+    header{background:linear-gradient(180deg,#fff,rgba(255,255,255,.95));position:sticky;top:0;border-bottom:1px solid #eee;z-index:20}
+    .container{max-width:1100px;margin:0 auto;padding:16px}
+    .brand{display:flex;gap:12px;align-items:center;font-weight:800}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#d6a96a);display:grid;place-items:center;color:#fff;font-weight:900}
+    .toprow{display:flex;gap:12px;align-items:center}
+    .search{flex:1}
+    input[type=search], select, input[type=number], input[type=text]{
+      width:100%;padding:10px;border-radius:10px;border:1px solid #e6e0d7;background:#fff;outline:none
+    }
+    .filters{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+    .hero{display:grid;grid-template-columns:1fr 360px;gap:16px;margin-top:14px}
+    .card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .chip{background:var(--chip);padding:6px 10px;border-radius:999px;font-size:13px}
+    .catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+    .product{background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+    .img{aspect-ratio:4/3;background:linear-gradient(135deg,#e9d9c1,#f4efe6);display:grid;place-items:center;color:#5b3f2a;font-weight:800;padding:8px;text-align:center}
+    .meta{padding:10px;display:flex;flex-direction:column;gap:8px}
+    .price{font-weight:900;font-size:18px;color:var(--accent)}
+    .actions{display:flex;gap:8px;margin-top:auto;padding:10px}
+    .btn{padding:10px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;font-weight:700}
+    .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .floating{position:fixed;right:18px;bottom:18px;background:var(--accent);color:#fff;padding:12px 16px;border-radius:999px;box-shadow:var(--shadow);z-index:40;cursor:pointer;display:flex;gap:8px;align-items:center}
+    .drawer{position:fixed;right:18px;bottom:72px;width:360px;max-height:70vh;background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:auto;display:none;flex-direction:column;z-index:45}
+    .drawer .head{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #f0ede9}
+    .row{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:center;padding:10px;border-bottom:1px dashed #eee}
+    footer{max-width:1100px;margin:26px auto 60px;padding:0 16px;color:var(--muted)}
+    @media(max-width:960px){
+      .hero{grid-template-columns:1fr}
+      .catalog{grid-template-columns:repeat(2,1fr)}
+      .drawer{width:calc(100% - 36px);right:18px;left:18px}
+    }
+    @media(max-width:640px){
+      .catalog{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container toprow">
+      <div class="brand">
+        <div class="logo">T</div>
+        <div>
+          <div style="font-size:18px">TeakAssist — เฟอร์นิเจอร์ไม้สัก</div>
+          <div style="font-size:12px;color:var(--muted)">ไม้สักแท้ • สั่งทำได้ • รับประกัน</div>
+        </div>
+      </div>
+      <div style="width:200px"></div>
+    </div>
+    <div class="container" style="padding-top:8px;padding-bottom:12px">
+      <div style="display:flex;gap:10px">
+        <div class="search"><input id="q" type="search" placeholder="ค้นหา เช่น โต๊ะอาหาร / เตียง 5 ฟุต" /></div>
+        <div style="width:140px"><select id="cat"><option value="">ทุกประเภท</option><option>โต๊ะ</option><option>เก้าอี้</option><option>ตู้</option><option>เตียง</option><option>ของตกแต่ง</option></select></div>
+        <div style="width:120px"><select id="sort"><option value="popular">แนะนำ</option><option value="price-asc">ราคาต่ำ→สูง</option><option value="price-desc">ราคาสูง→ต่ำ</option></select></div>
+      </div>
+      <div class="filters">
+        <div class="chip">ไม้สักแท้</div>
+        <div class="chip">รับประกัน 3 ปี</div>
+        <div class="chip">สั่งทำพิเศษได้</div>
+        <div style="margin-left:auto"><button class="btn" id="clear">ล้าง</button></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:40px">
+    <section class="hero">
+      <div class="card">
+        <h2 style="margin:0 0 6px 0">แคตตาล็อกไม้สัก</h2>
+        <p style="margin:0;color:var(--muted)">เลือกดู เปรียบเทียบ ใส่ตะกร้า และขอใบเสนอราคาได้ง่าย ๆ</p>
+
+        <div id="catalog" class="catalog"></div>
+      </div>
+
+      <aside class="card">
+        <h3 style="margin-top:0">คำนวณค่าส่งโดยประมาณ</h3>
+        <label style="font-size:13px;color:var(--muted)">จังหวัด</label>
+        <select id="province" style="margin-bottom:8px">
+          <option>กรุงเทพมหานคร</option><option>เชียงใหม่</option><option>ชลบุรี</option><option>ขอนแก่น</option><option>สงขลา</option>
+        </select>
+        <label style="font-size:13px;color:var(--muted)">น้ำหนักรวม (กก.)</label>
+        <input id="w" type="number" min="1" value="50" style="margin-bottom:8px" />
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="estimate()">ประเมินค่าส่ง</button>
+          <button class="btn" onclick="clearEstimate()">เคลียร์</button>
+        </div>
+        <div id="ship" style="margin-top:10px;color:var(--muted)"></div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid #f0ede9" />
+        <h4 style="margin:0 0 6px 0">ติดต่อทีมขาย</h4>
+        <p style="margin:0 0 10px 0;color:var(--muted)">LINE: @teakpro • โทร: 08x-xxx-xxxx</p>
+        <form id="lead" onsubmit="submitLead(event)" style="display:grid;gap:8px">
+          <input id="name" type="text" placeholder="ชื่อ-นามสกุล" required />
+          <input id="phone" type="text" placeholder="เบอร์โทร" required />
+          <input id="note" type="text" placeholder="ข้อความ (เช่น สอบถามขนาด/สี/แบบ)" />
+          <div style="display:flex;gap:8px">
+            <button class="btn primary" type="submit">ส่งข้อมูล</button>
+            <button class="btn" type="button" onclick="openLine()">คุยใน LINE</button>
+          </div>
+        </form>
+      </aside>
+    </section>
+  </main>
+
+  <div class="floating" id="cartBtn" onclick="toggleDrawer(true)">🧺 ตะกร้า <span id="count" style="background:#fff;color:var(--accent);padding:4px 8px;border-radius:999px;margin-left:6px;font-weight:800">0</span></div>
+
+  <div id="drawer" class="drawer">
+    <div class="head">
+      <div style="font-weight:800">ตะกร้าสินค้า</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="generateQuote()">ขอใบเสนอราคา</button>
+        <button class="btn" onclick="toggleDrawer(false)">ปิด</button>
+      </div>
+    </div>
+    <div id="cartList"></div>
+    <div style="padding:12px;border-top:1px solid #f6f0e8">
+      <div style="display:flex;justify-content:space-between"><div>ยอดรวม</div><div id="subtotal">฿0</div></div>
+      <div style="display:flex;justify-content:space-between"><div>ค่าส่ง (ประเมิน)</div><div id="estShip">฿0</div></div>
+      <div style="display:flex;justify-content:space-between;font-weight:900;margin-top:8px"><div>รวมทั้งสิ้น</div><div id="grand">฿0</div></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn primary" onclick="checkoutLine()">สั่งซื้อผ่าน LINE</button>
+        <button class="btn" onclick="clearCart()">ล้างตะกร้า</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <p style="margin:8px 0;color:var(--muted)">หมายเหตุ: ราคาเป็นราคาแสดงตัวอย่างเท่านั้น โปรดติดต่อทีมขายเพื่อยืนยันราคา ค่าส่ง และเวลาผลิต</p>
+    </div>
+  </footer>
+
+  <script>
+    // sample products
+    const products = [
+      {id:'TBL-180', name:'โต๊ะอาหารไม้สัก 180 ซม.', cat:'โต๊ะ', finish:'ธรรมชาติ', price:18900, weight:45, lead:7},
+      {id:'CHR-ARM', name:'เก้าอี้ไม้สักมีท้าวแขน', cat:'เก้าอี้', finish:'สีน้ำตาลเข้ม', price:4200, weight:9, lead:3},
+      {id:'CAB-SLD', name:'ตู้ไม้สักบานเลื่อน 2 บาน', cat:'ตู้', finish:'รมควัน', price:25500, weight:60, lead:14},
+      {id:'BED-Q', name:'เตียงไม้สัก 5 ฟุต', cat:'เตียง', finish:'เคลือบด้าน', price:32900, weight:70, lead:10},
+      {id:'DEC-LAMP', name:'โคมไฟไม้สักตั้งพื้น', cat:'ของตกแต่ง', finish:'ธรรมชาติ', price:3900, weight:8, lead:5},
+      {id:'TBL-220', name:'โต๊ะอาหารไม้สัก 220 ซม.', cat:'โต๊ะ', finish:'สีน้ำตาลเข้ม', price:24900, weight:55, lead:10},
+      {id:'CHR-STL', name:'สตูลไม้สัก', cat:'เก้าอี้', finish:'ธรรมชาติ', price:1900, weight:6, lead:2},
+      {id:'CAB-GLS', name:'ตู้โชว์ไม้สักกระจก', cat:'ตู้', finish:'ธรรมชาติ', price:28900, weight:68, lead:21}
+    ];
+
+    // state
+    let cart = JSON.parse(localStorage.getItem('teak_cart')||'[]');
+    let shippingEstimate = 0;
+
+    // helpers
+    const THB = n => '฿' + Number(n).toLocaleString('th-TH');
+    const $ = s => document.querySelector(s);
+
+    function productPlaceholderSVG(name){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#efe4d6'/><text x='200' y='160' font-size='20' font-family='Arial' font-weight='700' text-anchor='middle' fill='#5b3f2a'>${name}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // render catalog
+    function renderCatalog(){
+      const container = $('#catalog');
+      container.innerHTML = '';
+      const q = $('#q').value.trim().toLowerCase();
+      const cat = $('#cat').value;
+      const sort = $('#sort').value;
+      let list = products.filter(p => {
+        return (!q || (p.name + ' ' + p.id).toLowerCase().includes(q)) && (!cat || p.cat===cat);
+      });
+      if(sort==='price-asc') list.sort((a,b)=>a.price-b.price);
+      if(sort==='price-desc') list.sort((a,b)=>b.price-a.price);
+      list.forEach(p=>{
+        const el = document.createElement('div'); el.className='product';
+        el.innerHTML = `
+          <div class="img"><img src="${productPlaceholderSVG(p.name)}" alt="" style="width:100%;height:100%;object-fit:cover"/></div>
+          <div class="meta">
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div style="font-weight:800">${p.name}</div>
+              <div class="price">${THB(p.price)}</div>
+            </div>
+            <div style="color:var(--muted);font-size:13px">#${p.id} • ${p.cat} • ผิว: ${p.finish}</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" onclick="contactLine('${p.id}')">ถามใน LINE</button>
+              <button class="btn primary" onclick="addToCart('${p.id}')">ใส่ตะกร้า</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+      updateCartBadge();
+    }
+
+    function contactLine(id){
+      const p = products.find(x=>x.id===id);
+      const msg = encodeURIComponent(`สนใจสินค้า: ${p.name} (${p.id}) ราคา ${THB(p.price)} ขอรายละเอียดเพิ่มเติมครับ/ค่ะ`);
+      window.open('https://line.me/R/ti/p/~@teakpro?text='+msg, '_blank');
+    }
+
+    // cart
+    function saveCart(){ localStorage.setItem('teak_cart', JSON.stringify(cart)); }
+    function addToCart(id){
+      const it = cart.find(i=>i.id===id);
+      if(it) it.qty++;
+      else cart.push({id,qty:1});
+      saveCart(); renderCart(); toggleDrawer(true); toast('เพิ่มสินค้าลงตะกร้าแล้ว');
+    }
+    function removeFromCart(id){
+      cart = cart.filter(i=>i.id!==id); saveCart(); renderCart(); renderCatalog();
+    }
+    function changeQty(id, delta){
+      const it = cart.find(i=>i.id===id); if(!it) return;
+      it.qty = Math.max(1, it.qty + delta); saveCart(); renderCart(); renderCatalog();
+    }
+    function clearCart(){ cart=[]; saveCart(); renderCart(); renderCatalog(); toast('ตะกร้าถูกล้างแล้ว'); }
+
+    function calcTotals(){
+      const subtotal = cart.reduce((s,i)=>{
+        const p = products.find(x=>x.id===i.id);
+        return s + (p.price * i.qty);
+      },0);
+      const weight = cart.reduce((s,i)=> s + (products.find(x=>x.id===i.id).weight * i.qty), 0);
+      const ship = shippingEstimate || estimateShipByWeight(weight);
+      return {subtotal, ship, grand: subtotal + ship, weight};
+    }
+
+    function renderCart(){
+      const node = $('#cartList'); node.innerHTML = '';
+      if(cart.length===0){ node.innerHTML = '<div style="padding:12px;color:var(--muted)">ตะกร้าว่าง</div>'; }
+      cart.forEach(i=>{
+        const p = products.find(x=>x.id===i.id);
+        const r = document.createElement('div'); r.className='row';
+        r.innerHTML = `<img src="${productPlaceholderSVG(p.name)}" style="width:48px;height:48px;border-radius:8px;object-fit:cover" />
+          <div>
+            <div style="font-weight:700">${p.name}</div>
+            <div style="font-size:13px;color:var(--muted)">#${p.id} • ${p.finish}</div>
+            <div style="margin-top:6px;display:flex;gap:6px;align-items:center">
+              <button class="btn" onclick="changeQty('${i.id}',-1)">-</button>
+              <div style="min-width:28px;text-align:center">${i.qty}</div>
+              <button class="btn" onclick="changeQty('${i.id}',1)">+</button>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800">${THB(p.price * i.qty)}</div>
+            <div style="margin-top:8px"><button class="btn" onclick="removeFromCart('${i.id}')">ลบ</button></div>
+          </div>`;
+        node.appendChild(r);
+      });
+      const t = calcTotals();
+      $('#subtotal').textContent = THB(t.subtotal);
+      $('#estShip').textContent = THB(t.ship);
+      $('#grand').textContent = THB(t.grand);
+      updateCartBadge();
+    }
+
+    function updateCartBadge(){
+      const c = cart.reduce((s,i)=>s+i.qty,0);
+      $('#count').textContent = c;
+    }
+
+    function toggleDrawer(open){
+      const d = $('#drawer');
+      d.style.display = open ? 'flex' : 'none';
+    }
+
+    // shipping estimate
+    function estimateShipByWeight(w){
+      if(!w) return 0;
+      let base=350, per=8;
+      if(w>60){ base=550; per=12; }
+      if(w>120){ base=900; per=14; }
+      return Math.round(base + w*per);
+    }
+    function estimate(){
+      const province = $('#province').value;
+      const w = Number($('#w').value||0);
+      const adj = province==='กรุงเทพมหานคร' ? 1 : 1.15;
+      const est = Math.round(estimateShipByWeight(w) * adj);
+      shippingEstimate = est;
+      $('#ship').textContent = `ค่าส่งโดยประมาณ ${THB(est)} (จังหวัด ${province})`;
+      renderCart();
+    }
+    function clearEstimate(){ shippingEstimate = 0; $('#ship').textContent=''; renderCart(); }
+
+    // checkout via LINE
+    function checkoutLine(){
+      if(cart.length===0){ toast('ตะกร้าว่าง'); return; }
+      const t = calcTotals();
+      const lines = cart.map(i=>{
+        const p = products.find(x=>x.id===i.id);
+        return `• ${p.name} x${i.qty} = ${THB(p.price * i.qty)}`;
+      }).join('%0A');
+      const msg = encodeURIComponent(`สั่งซื้อสินค้าไม้สัก:%0A${lines}%0Aยอดรวม ${THB(t.subtotal)}%0Aค่าส่ง ${THB(t.ship)}%0Aรวม ${THB(t.grand)}`);
+      window.open('https://line.me/R/ti/p/~@teakpro?text='+msg, '_blank');
+    }
+
+    // generate pro-forma quote (new window)
+    function generateQuote(){
+      if(cart.length===0){ toast('เพิ่มสินค้าในตะกร้าก่อน'); return; }
+      const t = calcTotals();
+      const date = new Date().toLocaleDateString('th-TH');
+      const rows = cart.map(i=>{
+        const p = products.find(x=>x.id===i.id);
+        return `<tr><td>${p.id}</td><td>${p.name}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">${THB(p.price)}</td><td style="text-align:right">${THB(p.price*i.qty)}</td></tr>`;
+      }).join('');
+      const w = window.open('','_blank');
+      w.document.write(`<html><head><meta charset="utf-8"><title>ใบเสนอราคา — TeakAssist</title>
+        <style>body{font-family:system-ui,-apple-system,Arial;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left}tfoot td{font-weight:800}</style></head><body>
+        <h2>ใบเสนอราคา — TeakAssist</h2><div>วันที่: ${date}</div>
+        <table><thead><tr><th>รหัส</th><th>รายการ</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>รวม</th></tr></thead><tbody>${rows}</tbody>
+        <tfoot><tr><td colspan="4" style="text-align:right">ยอดรวม</td><td style="text-align:right">${THB(t.subtotal)}</td></tr>
+        <tr><td colspan="4" style="text-align:right">ค่าส่ง (ประมาณ)</td><td style="text-align:right">${THB(t.ship)}</td></tr>
+        <tr><td colspan="4" style="text-align:right">รวมทั้งสิ้น</td><td style="text-align:right">${THB(t.grand)}</td></tr></tfoot></table>
+        <p style="color:#666">*ใบเสนอราคานี้เป็นการประมาณการ โปรดยืนยันกับทีมขายอีกครั้ง</p>
+        <button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+      </body></html>`);
+      w.document.close();
+    }
+
+    // lead form
+    function submitLead(e){
+      e.preventDefault();
+      const lead = {name: $('#name').value.trim(), phone: $('#phone').value.trim(), note: $('#note').value.trim(), when: new Date().toISOString()};
+      const leads = JSON.parse(localStorage.getItem('teak_leads')||'[]');
+      leads.push(lead); localStorage.setItem('teak_leads', JSON.stringify(leads));
+      toast('ส่งข้อมูลแล้ว ทีมงานจะติดต่อกลับ');
+      e.target.reset();
+    }
+
+    // small toast
+    function toast(msg='บันทึกแล้ว'){
+      const t = document.createElement('div');
+      t.textContent = msg; t.style.position='fixed'; t.style.left='50%'; t.style.transform='translateX(-50%)'; t.style.bottom='22px';
+      t.style.background='#222'; t.style.color='#fff'; t.style.padding='10px 14px'; t.style.borderRadius='999px'; t.style.zIndex=99; t.style.opacity=0;
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.style.opacity=1; },10);
+      setTimeout(()=>{ t.style.opacity=0; setTimeout(()=>t.remove(),300); },1600);
+    }
+
+    function openLine(){ window.open('https://line.me/R/ti/p/~@teakpro', '_blank'); }
+
+    // events
+    $('#q').addEventListener('input', renderCatalog);
+    $('#cat').addEventListener('change', renderCatalog);
+    $('#sort').addEventListener('change', renderCatalog);
+    $('#clear').addEventListener('click', ()=>{ $('#q').value=''; $('#cat').value=''; $('#sort').value='popular'; renderCatalog(); });
+
+    // init
+    renderCatalog();
+    renderCart();
+  </script>
+</body>
+</html>
